@@ -1,0 +1,27 @@
+const express = require('express');
+const router = express.Router();
+const auth = require('../middleware/auth');
+const {
+  createBook,
+  getBooks,
+  getBookById,
+  updateBook,
+  deleteBook,
+} = require('../controllers/bookController');
+
+// Create a new book (protected)
+router.post('/', auth, createBook);
+
+// Get all books with pagination (public)
+router.get('/', getBooks);
+
+// Get book details by ID (public)
+router.get('/:id', getBookById);
+
+// Update book by ID (protected, only creator)
+router.put('/:id', auth, updateBook);
+
+// Delete book by ID (protected, only creator)
+router.delete('/:id', auth, deleteBook);
+
+module.exports = router;

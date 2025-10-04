@@ -1,0 +1,62 @@
+import React, { useState, useEffect } from 'react';
+import API from '../api/axios';
+import BookCard from '../components/BookCard';
+
+const BookList = () => {
+  const [books, setBooks] = useState([]);
+  const [page, setPage] = useState(1);
+  const [pages, setPages] = useState(1);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    setLoading(true);
+    setError('');
+    API.get(`/books?page=${page}`)
+      .then(res => {
+        setBooks(res.data.books);
+        setPages(res.data.pages);
+        setLoading(false);
+      })
+      .catch(() => {
+        setError('Failed to load books');
+        setLoading(false);
+      });
+  }, [page]);
+
+  const handlePageChange = (newPage) => {
+    if (newPage >= 1 && newPage <= pages) {
+      setPage(newPage);
+    }
+  };
+
+  return (
+    <div>
+      <h2 className="text-2xl mb-4">Book List</h2>
+      {loading && <div>Loading...</div>}
+      {error && <div className="text-red-500">{error}</div>}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {books.map(book => <BookCard key={book._id} book={book} />)}
+      </div>
+      <div className="flex justify-center mt-4">
+        <button
+          disabled={page === 1}
+          onClick={() => handlePageChange(page - 1)}
+          className="btn"
+        >
+          Prev
+        </button>
+        <span className="mx-2">{page} / {pages}</span>
+        <button
+          disabled={page === pages}
+          onClick={() => handlePageChange(page + 1)}
+          className="btn"
+        >
+          Next
+        </button>
+      </div>
+    </div>
+  );
+};
+
+export default BookList;

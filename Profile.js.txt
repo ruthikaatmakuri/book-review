@@ -1,0 +1,41 @@
+import React, { useContext, useEffect, useState } from 'react';
+import axios from 'axios';
+import { AuthContext } from '../context/AuthContext';
+import BookCard from '../components/BookCard';
+
+const Profile = () => {
+  const { user, token } = useContext(AuthContext);
+  const [books, setBooks] = useState([]);
+  const [reviews, setReviews] = useState([]);
+
+  useEffect(() => {
+    if (user) {
+      axios.get(`/api/books?addedBy=${user.id}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      }).then(res => setBooks(res.data.books));
+      axios.get(`/api/reviews?userId=${user.id}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      }).then(res => setReviews(res.data.reviews));
+    }
+  }, [user, token]);
+
+  return (
+    <div>
+      <h2 className="text-2xl mb-4">My Profile</h2>
+      <h3 className="text-xl mb-2">My Books</h3>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {books.map(book => <BookCard key={book._id} book={book} />)}
+      </div>
+      <h3 className="text-xl mt-6 mb-2">My Reviews</h3>
+      <ul>
+        {reviews.map(review => (
+          <li key={review._id}>
+            {review.reviewText} (Rating: {review.rating})
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+};
+
+export default Profile;

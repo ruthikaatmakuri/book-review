@@ -1,0 +1,69 @@
+import React, { useState, useEffect, useContext } from 'react';
+import API from '../api/axios';
+import { useParams } from 'react-router-dom';
+import { AuthContext } from '../context/AuthContext';
+import ReviewCard from '../components/ReviewCard';
+
+const BookDetails = () => {
+  const { id } = useParams();
+  const { token, user } = useContext(AuthContext);
+  const [book, setBook] = useState(null);
+  const [reviewForm, setReviewForm] = useState({ rating: 5, reviewText: '' });
+  const [error, setError] = useState('');
+
+  const fetchBook = () => {
+    API.get(`/books/${id}`).then(res => setBook(res.data));
+  };
+
+  useEffect(() => {
+    fetchBook();
+    // eslint-disable-next-line
+  }, [id]);
+
+  const handleReviewSubmit = async e => {
+    e.preventDefault();
+    try {
+      await API.post(`/books/${id}/reviews`, reviewForm, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      setReviewForm({ rating: 5, reviewText: '' });
+      fetchBook();
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to add review');
+    }
+  };
+
+  if (!book) return <div>Loading...</div>;
+
+  return (
+    <div>
+      <h2 className="text-2xl mb-2">{book.title}</h2>
+      <p>Author: {book.author}</p>
+      <p>Genre: {book.genre}</p>
+      <p>Year: {book.year}</p>
+      <p>Average Rating: {book.avgRating !== null && book.avgRating !== undefined ? book.avgRating : 'No ratings yet'}</p>
+      <h3 className="mt-4 mb-2">Reviews</h3>
+      {book.reviews.map(review => (
+        <ReviewCard
+          key={review._id}
+          review={review}
+          user={user}
+          token={token}
+          refresh={fetchBook}
+        />
+      ))}
+      {token && (
+        <form onSubmit={handleReviewSubmit} className="mt-4">
+          <select name="rating" value={reviewForm.rating} onChange={e => setReviewForm({ ...reviewForm, rating: e.target.value })}>
+            {[1,2,3,4,5].map(n => <option key={n} value={n}>{n} Star{n > 1 ? 's' : ''}</option>)}
+          </select>
+          <input name="reviewText" value={reviewForm.reviewText} onChange={e => setReviewForm({ ...reviewForm, reviewText: e.target.value })} placeholder="Write a review..." required className="input" />
+          <button type="submit" className="btn">Add Review</button>
+        </form>
+      )}
+      {error && <div className="text-red-500 mt-2">{error}</div>}
+    </div>
+  );
+};
+
+export default BookDetails;

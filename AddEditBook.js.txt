@@ -1,0 +1,61 @@
+import React, { useState, useEffect, useContext } from 'react';
+import axios from 'axios';
+import { useNavigate, useParams } from 'react-router-dom';
+import { AuthContext } from '../context/AuthContext';
+
+const AddEditBook = () => {
+  const { token } = useContext(AuthContext);
+  const { id } = useParams();
+  const [form, setForm] = useState({ title: '', author: '', description: '', genre: '', year: '' });
+  const [error, setError] = useState('');
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (id) {
+      axios.get(`/api/books/${id}`).then(res => {
+        setForm({
+          title: res.data.title,
+          author: res.data.author,
+          description: res.data.description,
+          genre: res.data.genre,
+          year: res.data.year
+        });
+      });
+    }
+  }, [id]);
+
+  const handleChange = e => setForm({ ...form, [e.target.name]: e.target.value });
+
+  const handleSubmit = async e => {
+    e.preventDefault();
+    try {
+      if (id) {
+        await axios.put(`/api/books/${id}`, form, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+      } else {
+        await axios.post('/api/books', form, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+      }
+      navigate('/');
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to save book');
+    }
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="max-w-md mx-auto mt-8 p-4 shadow">
+      <h2 className="text-xl mb-4">{id ? 'Edit Book' : 'Add Book'}</h2>
+      {error && <div className="text-red-500 mb-2">{error}</div>}
+      <input name="title" placeholder="Title" value={form.title} onChange={handleChange} required className="input" />
+      <input name="author" placeholder="Author" value={form.author} onChange={handleChange} required className="input" />
+      <input name="description" placeholder="Description" value={form.description} onChange={handleChange} className="input" />
+      <input name="genre" placeholder="Genre" value={form.genre} onChange={handleChange} className="input" />
+      <input name="year" placeholder="Year" value={form.year} onChange={handleChange} className="input" />
+      <button type="submit" className="btn">{id ? 'Update' : 'Add'} Book</button>
+    </form>
+  );
+};
+
+export default AddEditBook;

@@ -1,0 +1,35 @@
+import React, { useState } from 'react';
+import axios from 'axios';
+import { useNavigate } from 'react-router-dom';
+
+const Signup = () => {
+  const [form, setForm] = useState({ name: '', email: '', password: '' });
+  const [error, setError] = useState('');
+  const navigate = useNavigate();
+
+  const handleChange = e => setForm({ ...form, [e.target.name]: e.target.value });
+
+  const handleSubmit = async e => {
+    e.preventDefault();
+    try {
+      await axios.post('/api/users/signup', form);
+      navigate('/login');
+    } catch (err) {
+      setError(err.response?.data?.message || 'Signup failed');
+    }
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="max-w-md mx-auto mt-8 p-4 shadow">
+      <h2 className="text-xl mb-4">Sign Up</h2>
+      {error && <div className="text-red-500 mb-2">{error}</div>}
+      <input name="name" placeholder="Name" value={form.name} onChange={handleChange} required className="input" />
+      <input name="email" type="email" placeholder="Email" value={form.email} onChange={handleChange} required className="input" />
+      <input name="password" type="password" placeholder="Password" value={form.password} onChange={handleChange} required className="input" />
+      <button type="submit" className="btn">Sign Up</button>
+    </form>
+  );
+};
+
+export default Signup;
+     

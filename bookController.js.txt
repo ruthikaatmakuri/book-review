@@ -1,0 +1,108 @@
+const Book = require('../models/Book');
+const Review = require('../models/Review'); // Import Review model
+
+// Create a new book
+exports.createBook = async (req, res) => {
+  try {
+    const { title, author, description, genre, year } = req.body;
+    const newBook = new Book({
+      title,
+      author,
+      description,
+      genre,
+      year,
+      addedBy: req.user, // from auth middleware
+    });
+    const savedBook = await newBook.save();
+    res.status(201).json(savedBook);
+  } catch (err) {
+    res.status(500).json({ message: 'Server error' });
+  }
+};
+
+// Get all books with pagination
+exports.getBooks = async (req, res) => {
+  try {
+    const page = parseInt(req.query.page) || 1;
+    const limit = 5;
+    const skip = (page - 1) * limit;
+
+    const total = await Book.countDocuments();
+    const books = await Book.find()
+      .skip(skip)
+      .limit(limit)
+      .populate('addedBy', 'name email')
+      .sort({ createdAt: -1 });
+
+    res.json({
+      total,
+      page,
+      pages: Math.ceil(total / limit),
+      books,
+    });
+  } catch (err) {
+    res.status(500).json({ message: 'Server error' });
+  }
+};
+
+// Get book details by ID with reviews and average rating
+exports.getBookById = async (req, res) => {
+  try {
+    const book = await Book.findById(req.params.id).populate('addedBy', 'name email');
+    if (!book) return res.status(404).json({ message: 'Book not found' });
+
+    // Fetch all reviews for this book
+    const reviews = await Review.find({ bookId: book._id }).populate('userId', 'name');
+
+    // Calculate average rating
+    const avgRating =
+      reviews.length > 0
+        ? (reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length).toFixed(2)
+        : null;
+
+    res.json({ ...book.toObject(), reviews, avgRating });
+  } catch (err) {
+    res.status(500).json({ message: 'Server error' });
+  }
+};
+
+// Update book by ID (only creator)
+exports.updateBook = async (req, res) => {
+  try {
+    const book = await Book.findById(req.params.id);
+    if (!book) return res.status(404).json({ message: 'Book not found' });
+
+    if (book.addedBy.toString() !== req.user) {
+      return res.status(403).json({ message: 'Not authorized to update this book' });
+    }
+
+    const { title, author, description, genre, year } = req.body;
+    book.title = title || book.title;
+    book.author = author || book.author;
+    book.description = description || book.description;
+    book.genre = genre || book.genre;
+    book.year = year || book.year;
+
+    const updatedBook = await book.save();
+    res.json(updatedBook);
+  } catch (err) {
+    res.status(500).json({ message: 'Server error' });
+  }
+};
+
+// Delete book by ID (only creator)
+exports.deleteBook = async (req, res) => {
+  try {
+    const book = await Book.findById(req.params.id);
+    if (!book) return res.status(404).json({ message: 'Book not found' });
+
+    if (book.addedBy.toString() !== req.user) {
+      return res.status(403).json({ message: 'Not authorized to delete this book' });
+    }
+
+    await book.remove();
+    res.json({ message: 'Book removed' });
+  } catch (err) {
+    res.status(500).json({ message: 'Server error' });
+  }
+};

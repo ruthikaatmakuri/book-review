@@ -1,0 +1,23 @@
+import React from 'react';
+import axios from 'axios';
+
+const ReviewCard = ({ review, user, token, refresh }) => {
+  const isOwner = user && review.userId._id === user.id;
+
+  const handleDelete = async () => {
+    await axios.delete(`/api/reviews/${review._id}`, {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    refresh();
+  };
+
+  return (
+    <div className="border p-2 mb-2">
+      <p><strong>{review.userId.name}</strong>: {review.reviewText}</p>
+      <p>Rating: {review.rating}</p>
+      {isOwner && <button onClick={handleDelete} className="btn">Delete</button>}
+    </div>
+  );
+};
+
+export default ReviewCard;

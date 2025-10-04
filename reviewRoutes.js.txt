@@ -1,0 +1,19 @@
+const express = require('express');
+const router = express.Router();
+const auth = require('../middleware/auth');
+const {
+  addReview,
+  updateReview,
+  deleteReview,
+} = require('../controllers/reviewController');
+
+// Add a review to a book (auth required)
+router.post('/books/:id/reviews', auth, addReview);
+
+// Update a review (auth, only own review)
+router.put('/reviews/:id', auth, updateReview);
+
+// Delete a review (auth, only own review)
+router.delete('/reviews/:id', auth, deleteReview);
+
+module.exports = router;
